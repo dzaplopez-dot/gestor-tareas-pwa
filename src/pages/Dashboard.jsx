@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useTasks } from '../hooks/useTasks';
+import { ReportExport } from '../components/tasks/ReportExport';
 
 export default function Dashboard() {
   const { user, logout } = useAuth();
@@ -18,7 +19,7 @@ export default function Dashboard() {
       setNewTask('');
       setError('');
     } catch (err) {
-      setError('Error al agregar tarea');
+      setError('Error al agregar tarea: ' + err.message);
     }
   };
 
@@ -54,9 +55,12 @@ export default function Dashboard() {
           <h1 className="glass-title">📋 Mis Tareas</h1>
           <p className="glass-subtitle">Bienvenido, {user?.email}</p>
         </div>
-        <button onClick={logout} className="glass-button danger">
-          Cerrar Sesión
-        </button>
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <ReportExport tasks={tasks} />
+          <button onClick={logout} className="glass-button danger">
+            Cerrar Sesión
+          </button>
+        </div>
       </div>
 
       {/* 📊 Panel de Estadísticas */}
