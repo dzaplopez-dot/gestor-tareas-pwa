@@ -1,13 +1,13 @@
-// src/pages/Login.jsx
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
+import { FaGoogle } from 'react-icons/fa';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -19,6 +19,15 @@ export default function Login() {
       navigate('/dashboard');
     } catch (err) {
       setError('Error al iniciar sesión: ' + err.message);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    try {
+      await loginWithGoogle();
+      navigate('/dashboard');
+    } catch (err) {
+      setError('Error al iniciar sesión con Google');
     }
   };
 
@@ -47,10 +56,30 @@ export default function Login() {
             className="glass-input"
             required
           />
-          <button type="submit" className="glass-button">
+          <button type="submit" className="glass-button primary">
             Iniciar Sesión
           </button>
         </form>
+
+        <div style={{ margin: '12px 0', textAlign: 'center' }}>
+          <span className="glass-text-muted">o</span>
+        </div>
+
+        <button
+          onClick={handleGoogleLogin}
+          className="glass-button"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '10px',
+            background: 'rgba(255, 255, 255, 0.15)',
+            width: '100%'
+          }}
+        >
+          <FaGoogle style={{ fontSize: '20px' }} />
+          Continuar con Google
+        </button>
         
         <p className="glass-text">
           ¿No tienes cuenta? <Link to="/register" className="glass-link">Regístrate aquí</Link>
