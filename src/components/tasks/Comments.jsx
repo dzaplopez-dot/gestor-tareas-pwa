@@ -7,8 +7,19 @@ export const Comments = ({ task, onAddComment, onDeleteComment, user }) => {
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // 🔍 LOGS DE DEPURACIÓN
+  console.log('📝 Comments - Componente renderizado');
+  console.log('📝 Comments - Task recibido:', task);
+  console.log('📝 Comments - Task ID:', task?.id);
+  console.log('📝 Comments - Task ID tipo:', typeof task?.id);
+  console.log('📝 Comments - Task completo:', JSON.stringify(task, null, 2));
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    console.log('📝 handleSubmit - Iniciando');
+    console.log('📝 handleSubmit - Task ID:', task?.id);
+    console.log('📝 handleSubmit - Texto:', newComment);
     
     if (!newComment.trim()) {
       await Swal.fire({
@@ -22,16 +33,21 @@ export const Comments = ({ task, onAddComment, onDeleteComment, user }) => {
 
     setIsSubmitting(true);
     try {
+      console.log('📝 handleSubmit - Llamando a onAddComment con ID:', task.id);
       await onAddComment(task.id, newComment);
+      console.log('✅ handleSubmit - Comentario enviado correctamente');
       setNewComment('');
     } catch (error) {
-      console.error('Error al enviar comentario:', error);
+      console.error('❌ handleSubmit - Error al enviar comentario:', error);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (commentId) => {
+    console.log('📝 handleDelete - Eliminando comentario:', commentId);
+    console.log('📝 handleDelete - Task ID:', task?.id);
+    
     const result = await Swal.fire({
       title: '¿Eliminar comentario?',
       text: 'Esta acción no se puede deshacer',
@@ -46,8 +62,9 @@ export const Comments = ({ task, onAddComment, onDeleteComment, user }) => {
     if (result.isConfirmed) {
       try {
         await onDeleteComment(task.id, commentId);
+        console.log('✅ Comentario eliminado correctamente');
       } catch (error) {
-        console.error('Error al eliminar comentario:', error);
+        console.error('❌ Error al eliminar comentario:', error);
       }
     }
   };
@@ -63,12 +80,14 @@ export const Comments = ({ task, onAddComment, onDeleteComment, user }) => {
     });
   };
 
-  const comments = task.comments || [];
+  const comments = task?.comments || [];
+
+  console.log('📝 Comments - Comentarios actuales:', comments.length);
 
   return (
     <div style={styles.container}>
       {/* Formulario de nuevo comentario */}
-      {!task.archived && (
+      {!task?.archived && (
         <form onSubmit={handleSubmit} style={styles.form}>
           <input
             type="text"

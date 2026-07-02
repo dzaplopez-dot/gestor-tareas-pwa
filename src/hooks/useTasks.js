@@ -43,10 +43,17 @@ export function useTasks() {
       );
       
       const querySnapshot = await getDocs(q);
-      const allTasks = querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      }));
+      const allTasks = querySnapshot.docs.map(doc => {
+        const data = doc.data();
+        // ✅ Eliminar el campo id si existe para evitar conflictos
+        if (data.id) {
+          delete data.id;
+        }
+        return {
+          id: doc.id,  // ✅ ID REAL del documento en Firestore
+          ...data
+        };
+      });
       
       console.log('✅ Tareas cargadas:', allTasks.length);
       
@@ -77,7 +84,7 @@ export function useTasks() {
       console.log('➕ Creando tarea con UUID:', taskUuid);
       
       const newTask = {
-        uuid: taskUuid,
+        // ❌ NO guardar campo id aquí
         title: taskData.title.trim(),
         description: taskData.description || '',
         estimatedTime: taskData.estimatedTime || '',
@@ -92,7 +99,7 @@ export function useTasks() {
       };
       
       const docRef = await addDoc(collection(db, 'tareas'), newTask);
-      console.log('✅ Tarea guardada con ID de documento:', docRef.id);
+      console.log('📝 docRef.id:', docRef.id);
       
       await loadTasks();
       return { id: docRef.id, ...newTask };
@@ -106,7 +113,7 @@ export function useTasks() {
   // 🔹 Editar tarea
   const updateTask = async (taskId, updatedData) => {
     try {
-      console.log('✏️ Editando tarea:', taskId);
+      console.log('✏️ Editando tarea con ID:', taskId);
       
       const taskRef = doc(db, 'tareas', taskId);
       await updateDoc(taskRef, {
@@ -216,7 +223,7 @@ export function useTasks() {
     }
   };
 
-  // 🔹 Actualizar archivos adjuntos (sin Cloudinary por ahora)
+  // 🔹 Actualizar archivos adjuntos
   const updateAttachments = async (taskId, attachments) => {
     try {
       console.log('📎 Actualizando archivos adjuntos:', taskId, attachments.length);
@@ -236,23 +243,40 @@ export function useTasks() {
     }
   };
 
-  // 🔹 Agregar comentario
+  // 🔹 Agregar comentario - CORREGIDO
   const addComment = async (taskId, commentText) => {
     try {
       console.log('💬 Agregando comentario a tarea:', taskId);
-      
-      if (!user) throw new Error('Usuario no autenticado');
-      
+      console.log('💬 Usuario:', user?.uid);
+      console.log('💬 Texto:', commentText);
+
+      if (!user) {
+        console.error('❌ Usuario no autenticado');
+        throw new Error('Usuario no autenticado');
+      }
+
+      if (!taskId) {
+        console.error('❌ ID de tarea no proporcionado');
+        throw new Error('ID de tarea no proporcionado');
+      }
+
+      // ✅ Verificar que la tarea existe
       const taskRef = doc(db, 'tareas', taskId);
       const taskDoc = await getDoc(taskRef);
-      
+
+      console.log('💬 Documento existe?', taskDoc.exists());
+
       if (!taskDoc.exists()) {
-        throw new Error('La tarea no existe');
+        console.error('❌ Tarea no encontrada en Firestore:', taskId);
+        throw new Error('La tarea no existe o fue eliminada');
       }
-      
+
       const taskData = taskDoc.data();
+      console.log('💬 Datos de la tarea:', taskData);
+
       const currentComments = taskData.comments || [];
-      
+      console.log('💬 Comentarios actuales:', currentComments.length);
+
       const newComment = {
         id: uuidv4(),
         text: commentText.trim(),
@@ -260,14 +284,17 @@ export function useTasks() {
         authorId: user.uid,
         createdAt: new Date().toISOString()
       };
-      
+
+      console.log('💬 Nuevo comentario:', newComment);
+
       const updatedComments = [...currentComments, newComment];
-      
+
+      // ✅ Actualizar la tarea con el nuevo comentario
       await updateDoc(taskRef, {
         comments: updatedComments,
         updatedAt: new Date().toISOString()
       });
-      
+
       await loadTasks();
       console.log('✅ Comentario agregado correctamente');
       return newComment;
@@ -278,29 +305,35 @@ export function useTasks() {
     }
   };
 
-  // 🔹 Eliminar comentario
+  // 🔹 Eliminar comentario - CORREGIDO
   const deleteComment = async (taskId, commentId) => {
     try {
       console.log('🗑️ Eliminando comentario:', commentId);
-      
+      console.log('🗑️ De la tarea:', taskId);
+
+      if (!taskId) {
+        console.error('❌ ID de tarea no proporcionado');
+        throw new Error('ID de tarea no proporcionado');
+      }
+
       const taskRef = doc(db, 'tareas', taskId);
       const taskDoc = await getDoc(taskRef);
-      
+
       if (!taskDoc.exists()) {
+        console.error('❌ Tarea no encontrada en Firestore:', taskId);
         throw new Error('La tarea no existe');
       }
-      
+
       const taskData = taskDoc.data();
       const currentComments = taskData.comments || [];
       
-      // Filtrar el comentario a eliminar
       const updatedComments = currentComments.filter(c => c.id !== commentId);
-      
+
       await updateDoc(taskRef, {
         comments: updatedComments,
         updatedAt: new Date().toISOString()
       });
-      
+
       await loadTasks();
       console.log('✅ Comentario eliminado correctamente');
     } catch (err) {

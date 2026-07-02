@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { FaChevronDown, FaChevronUp, FaTrash, FaEdit, FaArchive } from 'react-icons/fa';
 import { useAuth } from '../../hooks/useAuth';
 import { Timer } from './Timer';
-// import { CloudinaryUpload } from './CloudinaryUpload'; // ✅ COMENTADO
+// import { CloudinaryUpload } from './CloudinaryUpload'; // COMENTADO
 import { Comments } from './Comments';
 
 export const TaskCard = ({ 
@@ -27,15 +27,32 @@ export const TaskCard = ({
 
   return (
     <div className="task-card" style={{
-      border: '1px solid rgba(255,255,255,0.1)',
-      borderRadius: '12px',
-      marginBottom: '12px',
-      background: 'rgba(255,255,255,0.05)',
-      backdropFilter: 'blur(8px)',
+      borderRadius: '16px',
+      marginBottom: '16px',
+      background: task.completed 
+        ? 'rgba(255,255,255,0.05)' 
+        : 'rgba(255,255,255,0.07)',
+      border: task.completed 
+        ? '1px solid rgba(74,222,128,0.15)' 
+        : '1px solid rgba(255,255,255,0.08)',
+      backdropFilter: 'blur(12px)',
       overflow: 'hidden',
       transition: 'all 0.3s ease',
-      opacity: task.archived ? 0.6 : 1
-    }}>
+      opacity: task.archived ? 0.6 : 1,
+    }}
+    onMouseEnter={(e) => {
+      if (!task.archived) {
+        e.currentTarget.style.transform = 'translateX(4px)';
+        e.currentTarget.style.background = 'rgba(255,255,255,0.12)';
+      }
+    }}
+    onMouseLeave={(e) => {
+      e.currentTarget.style.transform = 'translateX(0)';
+      e.currentTarget.style.background = task.completed 
+        ? 'rgba(255,255,255,0.05)' 
+        : 'rgba(255,255,255,0.07)';
+    }}
+    >
       {/* Header */}
       <div 
         onClick={toggleExpand}
@@ -43,20 +60,12 @@ export const TaskCard = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '16px',
+          padding: '16px 20px',
           cursor: 'pointer',
-          transition: 'all 0.3s ease',
-          background: task.completed ? 'rgba(255,255,255,0.03)' : 'transparent'
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = task.completed ? 'rgba(255,255,255,0.03)' : 'transparent';
+          transition: 'all 0.2s ease',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
-          {/* Checkbox */}
           <input
             type="checkbox"
             checked={task.completed || false}
@@ -68,124 +77,71 @@ export const TaskCard = ({
             style={{ flexShrink: 0 }}
           />
           
-          {/* Título */}
-          <span style={{
-            fontSize: '16px',
-            color: 'white',
-            textDecoration: task.completed ? 'line-through' : 'none',
-            opacity: task.completed ? 0.6 : 1,
-            flex: 1
-          }}>
-            {task.archived && '📦 '}
-            {task.title}
-          </span>
-
-          {/* Tiempo estimado */}
-          {task.estimatedTime && (
-            <span className="glass-text-muted" style={{ 
-              fontSize: '12px',
-              marginRight: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px'
+          <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+            <span style={{
+              fontSize: '16px',
+              fontWeight: '500',
+              color: 'white',
+              textDecoration: task.completed ? 'line-through' : 'none',
+              opacity: task.completed ? 0.6 : 1,
             }}>
-              ⏱️ {task.estimatedTime}
+              {task.archived && '📦 '}
+              {task.title}
             </span>
-          )}
+            {task.estimatedTime && (
+              <span style={{
+                fontSize: '11px',
+                color: '#fbbf24',
+                background: 'rgba(251,191,36,0.12)',
+                padding: '2px 10px',
+                borderRadius: '20px',
+                display: 'inline-block',
+                width: 'fit-content',
+                marginTop: '2px',
+                fontWeight: '500'
+              }}>
+                ⏱️ {task.estimatedTime}
+              </span>
+            )}
+          </div>
 
-          {/* Flecha de expandir */}
-          <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '14px' }}>
+          <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '14px' }}>
             {isExpanded ? <FaChevronUp /> : <FaChevronDown />}
           </span>
         </div>
 
         {/* Botones de acción */}
         <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
-          {/* ✏️ Botón Editar - Solo para tareas activas */}
           {!task.archived && (
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(task);
-              }}
+              onClick={(e) => { e.stopPropagation(); onEdit(task); }}
               style={styles.iconButton}
-              title="Editar tarea"
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = '#60a5fa';
-                e.currentTarget.style.background = 'rgba(96,165,250,0.1)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.color = 'rgba(255,255,255,0.4)';
-                e.currentTarget.style.background = 'transparent';
-              }}
             >
               <FaEdit />
             </button>
           )}
-
-          {/* 📦 Botón Archivar - Solo para tareas activas */}
           {!task.archived && (
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onArchive(task.id);
-              }}
+              onClick={(e) => { e.stopPropagation(); onArchive(task.id); }}
               style={styles.iconButton}
-              title="Archivar tarea"
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = '#fbbf24';
-                e.currentTarget.style.background = 'rgba(251,191,36,0.1)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.color = 'rgba(255,255,255,0.4)';
-                e.currentTarget.style.background = 'transparent';
-              }}
             >
               <FaArchive />
             </button>
           )}
-
-          {/* ♻️ Botón Restaurar - Solo para tareas archivadas */}
           {task.archived && onRestore && (
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onRestore(task.id);
-              }}
+              onClick={(e) => { e.stopPropagation(); onRestore(task.id); }}
               style={styles.iconButton}
-              title="Restaurar tarea"
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = '#4ade80';
-                e.currentTarget.style.background = 'rgba(74,222,128,0.1)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.color = 'rgba(255,255,255,0.4)';
-                e.currentTarget.style.background = 'transparent';
-              }}
             >
               <FaArchive style={{ transform: 'rotate(180deg)' }} />
             </button>
           )}
-
-          {/* 🗑️ Botón Eliminar - SIEMPRE VISIBLE */}
           <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(task.id);
-            }}
+            onClick={(e) => { e.stopPropagation(); onDelete(task.id); }}
             style={{
               ...styles.iconButton,
               color: task.archived ? '#ef4444' : 'rgba(255,255,255,0.3)',
               opacity: task.archived ? 1 : 0.5,
-            }}
-            title={task.archived ? 'Eliminar permanentemente' : 'Archiva primero para eliminar'}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.color = '#ef4444';
-              e.currentTarget.style.background = task.archived ? 'rgba(239,68,68,0.15)' : 'rgba(239,68,68,0.05)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.color = task.archived ? '#ef4444' : 'rgba(255,255,255,0.3)';
-              e.currentTarget.style.background = 'transparent';
             }}
           >
             <FaTrash />
@@ -201,33 +157,24 @@ export const TaskCard = ({
           animation: 'fadeIn 0.3s ease'
         }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {/* Estado Archivada */}
             {task.archived && (
               <div style={styles.detailRow}>
                 <span style={styles.detailLabel}>📦 Estado</span>
-                <span style={{ ...styles.detailValue, color: '#fbbf24' }}>
-                  Archivada
-                </span>
+                <span style={{ ...styles.detailValue, color: '#fbbf24' }}>Archivada</span>
               </div>
             )}
-
-            {/* Descripción */}
             <div style={styles.detailRow}>
               <span style={styles.detailLabel}>📝 Descripción</span>
               <span style={task.description ? styles.detailValue : styles.detailEmpty}>
                 {task.description || 'Sin descripción'}
               </span>
             </div>
-
-            {/* Tiempo estimado */}
             <div style={styles.detailRow}>
               <span style={styles.detailLabel}>⏱️ Tiempo estimado</span>
               <span style={task.estimatedTime ? styles.detailValue : styles.detailEmpty}>
                 {task.estimatedTime || 'No especificado'}
               </span>
             </div>
-
-            {/* Tiempo real */}
             {task.actualTime > 0 && (
               <div style={styles.detailRow}>
                 <span style={styles.detailLabel}>⏱️ Tiempo real</span>
@@ -236,8 +183,6 @@ export const TaskCard = ({
                 </span>
               </div>
             )}
-
-            {/* ⏱️ Cronómetro - Solo para tareas activas */}
             {!task.archived && (
               <div style={styles.detailRow}>
                 <span style={styles.detailLabel}>⏱️ Cronómetro</span>
@@ -246,21 +191,8 @@ export const TaskCard = ({
                 </div>
               </div>
             )}
-
-            {/* 📎 Archivos adjuntos - COMENTADO TEMPORALMENTE */}
-            {/* {!task.archived && (
-              <div style={styles.detailRow}>
-                <span style={styles.detailLabel}>📎 Archivos</span>
-                <div style={{ flex: 1 }}>
-                  <CloudinaryUpload 
-                    task={task} 
-                    onUpdateAttachments={onUpdateAttachments} 
-                  />
-                </div>
-              </div>
-            )} */}
-
-            {/* 💬 Comentarios */}
+            {/* Archivos comentados */}
+            {/* {!task.archived && ... } */}
             <div style={styles.detailRow}>
               <span style={styles.detailLabel}>💬 Comentarios</span>
               <div style={{ flex: 1 }}>
@@ -272,24 +204,18 @@ export const TaskCard = ({
                 />
               </div>
             </div>
-
-            {/* ID */}
             <div style={styles.detailRow}>
               <span style={styles.detailLabel}>🆔 ID</span>
               <span style={{ ...styles.detailValue, fontSize: '11px', fontFamily: 'monospace' }}>
                 {task.id}
               </span>
             </div>
-
-            {/* Fecha de creación */}
             <div style={styles.detailRow}>
               <span style={styles.detailLabel}>📅 Creada</span>
               <span style={styles.detailValue}>
                 {task.createdAt ? new Date(task.createdAt).toLocaleString() : 'N/A'}
               </span>
             </div>
-
-            {/* Fecha de archivado */}
             {task.archivedAt && (
               <div style={styles.detailRow}>
                 <span style={styles.detailLabel}>📦 Archivada</span>
@@ -298,8 +224,6 @@ export const TaskCard = ({
                 </span>
               </div>
             )}
-
-            {/* Estado */}
             <div style={styles.detailRow}>
               <span style={styles.detailLabel}>📊 Estado</span>
               <span style={{
@@ -317,16 +241,15 @@ export const TaskCard = ({
   );
 };
 
-// 📌 Estilos
 const styles = {
   iconButton: {
     background: 'transparent',
     border: 'none',
     color: 'rgba(255,255,255,0.4)',
     cursor: 'pointer',
-    padding: '8px',
+    padding: '6px',
     borderRadius: '6px',
-    transition: 'all 0.3s ease',
+    transition: 'all 0.2s ease',
     fontSize: '14px'
   },
   detailRow: {
@@ -359,7 +282,7 @@ const styles = {
   }
 };
 
-// Animación CSS
+// Animación
 const style = document.createElement('style');
 style.textContent = `
   @keyframes fadeIn {
